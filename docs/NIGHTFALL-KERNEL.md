@@ -36,7 +36,12 @@ Everything is `=y`, never `=m`: Nightfall's initramfs has no `modprobe` and no
 `/lib/modules`, so a module is invisible to it.
 
 - **Storage:** NVMe, SATA/AHCI (+ legacy PIIX), Intel VMD (NVMe hidden behind a "RAID mode"
-  BIOS setting), on top of the Slate's eMMC and USB mass storage.
+  BIOS setting), on top of the Slate's eMMC and USB mass storage. Since 7.2.15: **UFS**
+  (`SCSI_UFSHCD` + `SCSI_UFSHCD_PCI`: recent Chromebooks such as the HP x360 14b / JOXER,
+  Intel tablets), **ACPI-enumerated eMMC** (`MMC_SDHCI_ACPI`: Atom/Celeron laptops and AMD
+  Chromebooks; the Slate's eMMC is PCI, which is why this was missed) and **virtio-scsi**
+  (QEMU). RPMB stays off, so UFS can be `=y` (`depends on RPMB || !RPMB` would otherwise
+  force it to `=m`).
 - **Filesystems:** btrfs, xfs, f2fs (Slate already had ext4, vfat/exFAT/NTFS3, ISO9660/UDF).
 - **Input:** USB HID and the PS/2 mouse.
 - **Touchpads:** Intel GPIO/pinctrl drivers for every recent PCH generation. i2c-hid
@@ -74,6 +79,11 @@ symbol into "removed upstream", "migrated (transitional stub)", or **real loss**
 last one fails. Run it after every config change and every kernel bump.
 
 ## Verification status
+
+The results below were run on **7.2.7**. The **7.2.15** build (same patches, config plus the
+UFS / ACPI-eMMC / virtio-scsi storage above, `check-nightfall-superset.sh` passes) was
+released without a QEMU run or a hardware boot yet; its first real test is the HP x360 14b
+(JOXER) booting from UFS.
 
 - **QEMU smoke test** (`scripts/qemu-smoke-nightfall.sh`, BIOS and UEFI): 42 of 42 checks pass.
   NVMe, AHCI and virtio disks, USB and PS/2 keyboards and mice, a DRM device, DMI board name,

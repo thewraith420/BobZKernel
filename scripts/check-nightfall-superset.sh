@@ -33,7 +33,7 @@ gained=$(comm -13 "$TMP/want" "$TMP/have" | wc -l)
 grep -rhoE '^(menu)?config [A-Za-z0-9_]+' --include='Kconfig*' "$TREE" | awk '{print "CONFIG_" $2}' | sort -u > "$TMP/defined"
 
 # symbols the tree keeps only as `transitional` migration stubs
-find "$TREE" -name 'Kconfig*' -type f -print0 | xargs -0 awk '/^(menu)?config /{sym=$2} /^[ \t]+transitional/{print "CONFIG_" sym}' | sort -u > "$TMP/transitional"
+find "$TREE/" -name 'Kconfig*' -type f -print0 | xargs -0 awk '/^(menu)?config /{sym=$2} /^[ \t]+transitional/{print "CONFIG_" sym}' | sort -u > "$TMP/transitional"
 
 echo "baseline ($REF): $(wc -l < "$TMP/want") symbols =y   candidate: $(wc -l < "$TMP/have") =y   newly =y: $gained"
 gone=(); moved=(); lost=()
