@@ -43,7 +43,11 @@ Everything is `=y`, never `=m`: Nightfall's initramfs has no `modprobe` and no
   (QEMU). RPMB stays off, so UFS can be `=y` (`depends on RPMB || !RPMB` would otherwise
   force it to `=m`).
 - **Filesystems:** btrfs, xfs, f2fs (Slate already had ext4, vfat/exFAT/NTFS3, ISO9660/UDF).
-- **Input:** USB HID and the PS/2 mouse.
+- **Input:** USB HID and the PS/2 mouse. Since 7.2.15-r2, the touchpad and touchscreen
+  drivers that are not HID: Elan I2C/SMBus (`elan_i2c`, e.g. the HP x360 14b's ELAN0000
+  touchpad, which enumerated on i2c but never became an input device while it was `=m`),
+  Cypress (`cyapa`), Synaptics I2C and RMI4 (I2C + SMBus), Atmel mXT and Goodix touchscreens,
+  plus the i801 SMBus controller (and its GPIO mux) that Synaptics/Elan SMBus touchpads hang off.
 - **Touchpads:** Intel GPIO/pinctrl drivers for every recent PCH generation. i2c-hid
   touchpads need these for their interrupt line (same class of bug as the Slate's
   missing LPSS/SUNRISEPOINT).
@@ -79,6 +83,13 @@ symbol into "removed upstream", "migrated (transitional stub)", or **real loss**
 last one fails. Run it after every config change and every kernel bump.
 
 ## Verification status
+
+**7.2.15 on real hardware (HP Chromebook x360 14b, JOXER, i3-N305):** booted, found and mounted
+the Ubuntu root on UFS (`/dev/sda2`) after 1.02 s and kexec'd into it. The touchpad did not work
+in the menu (`elan_i2c` was a module), which `-r2` fixes; `-r2` itself is not yet hardware-tested.
+Release naming: 7.2 is EOL at 7.2.15, so rebuilds on the same base bump `-rN` in LOCALVERSION
+(`7.2.15-BobZKernel-r2-nightfall`). The toolkit updater compares the embedded release string
+with `sort -V`, so it must sort above the previous one and still end in `nightfall`.
 
 The results below were run on **7.2.7**. The **7.2.15** build (same patches, config plus the
 UFS / ACPI-eMMC / virtio-scsi storage above, `check-nightfall-superset.sh` passes) was
