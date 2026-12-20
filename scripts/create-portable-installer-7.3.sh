@@ -46,6 +46,13 @@ fi
 # This matches the KCFLAGS logic in build-kernel-7.3.sh so the installer
 # announces the same march= the kernel was actually compiled with.
 case "$BRANCH" in
+    x360)
+        MARCH_TARGET="-march=alderlake -mtune=alderlake -mno-hreset -mno-kl -mno-widekl -mno-cldemote -mno-sgx -mno-pconfig -mno-ptwrite"
+        MARCH_OPTIMIZATION="march=alderlake (Intel Alder Lake-N / Gracemont — JOXER)"
+        ARCH_NOTE="Built for the HP Chromebook x360 14b (JOXER, i3-N305) running MrChromebox UEFI."
+        EXPECTED_VENDOR="GenuineIntel"
+        EXPECTED_DESCRIPTION="Intel Alder Lake-N (N100/N200/i3-N305) or newer with AVX-VNNI"
+        ;;
     pixel-slate)
         MARCH_TARGET="-march=skylake -mtune=skylake"
         MARCH_OPTIMIZATION="march=skylake (Intel Skylake / Kaby Lake — Pixel Slate)"
@@ -359,10 +366,10 @@ UNINSTALL_SCRIPT
 
 chmod +x "$INSTALLER_DIR/uninstall.sh"
 
-echo -e "${BLUE}Writing README.md...${NC}"
-cat > "$INSTALLER_DIR/README.md" <<README
-# BobZKernel $KERNELRELEASE — Portable Installer
-
+# README intro + compatibility: the laptop text is only true for the
+# march=native build; every other variant describes its own target.
+if [ "$MARCH_TARGET" = "-march=native" ]; then
+README_HEAD=$(cat <<HEAD
 Pre-built Linux $KERNEL_VERSION kernel for Lenovo Legion / LOQ-class hardware,
 tuned for Intel Raptor Lake (13th Gen). See the project at
 https://github.com/thewraith420/BobZKernel for source and build scripts.
@@ -388,6 +395,34 @@ git clone https://github.com/thewraith420/BobZKernel
 cd BobZKernel
 ./scripts/update-and-build-7.3.sh
 \`\`\`
+HEAD
+)
+else
+README_HEAD=$(cat <<HEAD
+Pre-built Linux $KERNEL_VERSION kernel, variant **$BRANCH**. $ARCH_NOTE
+See the project at https://github.com/thewraith420/BobZKernel for source and
+build scripts.
+
+## Compatibility
+
+This binary was built with **\`$MARCH_TARGET\`**, so it targets one CPU
+family: $EXPECTED_DESCRIPTION. On any other CPU, **don't install this** —
+build from source on the \`$BRANCH\` branch instead:
+
+\`\`\`bash
+git clone -b $BRANCH https://github.com/thewraith420/BobZKernel
+cd BobZKernel
+./scripts/update-and-build-7.3.sh
+\`\`\`
+HEAD
+)
+fi
+
+echo -e "${BLUE}Writing README.md...${NC}"
+cat > "$INSTALLER_DIR/README.md" <<README
+# BobZKernel $KERNELRELEASE — Portable Installer
+
+$README_HEAD
 
 ## What's in this kernel
 

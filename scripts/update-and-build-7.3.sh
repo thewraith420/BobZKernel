@@ -213,6 +213,9 @@ BRANCH=$(git -C "$BASE_DIR" branch --show-current 2>/dev/null || echo "master")
 if [ "$BRANCH" = "generic-build" ]; then
     CONFIG_SRC="$BASE_DIR/configs/config-7.3-generic"
     echo -e "${BLUE}Branch: generic-build - using generic (x86-64) config${NC}"
+elif [ "$BRANCH" = "x360" ]; then
+    CONFIG_SRC="$BASE_DIR/configs/config-7.3-x360"
+    echo -e "${BLUE}Branch: x360 - using HP Chromebook x360 14b (JOXER) config${NC}"
 elif [ "$BRANCH" = "pixel-slate" ]; then
     CONFIG_SRC="$BASE_DIR/configs/config-7.3-pixel-slate"
     echo -e "${BLUE}Branch: pixel-slate - using Pixel Slate config${NC}"
@@ -440,6 +443,7 @@ echo -e "${BLUE}Kernel built: $KERNELRELEASE${NC}"
 echo ""
 # Codegen target for the summary — mirror build-kernel-7.3.sh's branch→march map
 case "$BRANCH" in
+    x360)                          MARCH_DESC="march=alderlake (Alder Lake-N / JOXER i3-N305) optimizations" ;;
     pixel-slate)                    MARCH_DESC="march=skylake (Kaby Lake / Pixel Slate) optimizations" ;;
     master|march-native|linux-7.3)  MARCH_DESC="march=native optimizations" ;;
     *)                              MARCH_DESC="architecture-specific optimizations ($BRANCH)" ;;

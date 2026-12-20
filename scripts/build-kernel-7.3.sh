@@ -21,6 +21,9 @@ BRANCH=$(git -C "$BASE_DIR" branch --show-current 2>/dev/null || echo "master")
 if [ "$BRANCH" = "generic-build" ]; then
     CONFIG_FILE="$BASE_DIR/configs/config-7.3-generic"
     echo -e "${BLUE}Branch: generic-build - using generic (x86-64) config${NC}"
+elif [ "$BRANCH" = "x360" ]; then
+    CONFIG_FILE="$BASE_DIR/configs/config-7.3-x360"
+    echo -e "${BLUE}Branch: x360 - using HP Chromebook x360 14b (JOXER, i3-N305) config${NC}"
 elif [ "$BRANCH" = "pixel-slate" ]; then
     CONFIG_FILE="$BASE_DIR/configs/config-7.3-pixel-slate"
     echo -e "${BLUE}Branch: pixel-slate - using Pixel Slate (camera + audio optimized) config${NC}"
@@ -65,6 +68,12 @@ if [ "$BRANCH" = "master" ] || [ "$BRANCH" = "march-native" ] || [ "$BRANCH" = "
     else
         echo -e "${YELLOW}⚠ march=native not found in config, will apply via KCFLAGS${NC}"
     fi
+elif [ "$BRANCH" = "x360" ]; then
+    if grep -q "CONFIG_X86_NATIVE_CPU=y" .config; then
+        echo -e "${RED}✗ CONFIG_X86_NATIVE_CPU=y would tune for the BUILD HOST, not the JOXER - fix the config${NC}"
+        exit 1
+    fi
+    echo -e "${GREEN}✓ march=alderlake (Gracemont, minus features the N305 lacks) for JOXER${NC}"
 elif [ "$BRANCH" = "pixel-slate" ]; then
     echo -e "${GREEN}✓ march=skylake optimizations will be applied (Pixel Slate - Kaby Lake)${NC}"
 else
@@ -85,7 +94,13 @@ echo -e "${BLUE}Starting kernel build...${NC}"
 echo ""
 
 # Set architecture-specific optimizations
-if [ "$BRANCH" = "pixel-slate" ]; then
+if [ "$BRANCH" = "x360" ]; then
+    # i3-N305 (Alder Lake-N, 8x Gracemont). clang's alderlake also enables
+    # HRESET/KL/WIDEKL/CLDEMOTE/SGX/PCONFIG/PTWRITE, absent from the N305's
+    # cpuinfo, so switch those off. No AVX-512 in either.
+    echo -e "${BLUE}Applying Alder Lake-N (Gracemont) optimizations for the x360 (JOXER)...${NC}"
+    KCFLAGS="-march=alderlake -mtune=alderlake -mno-hreset -mno-kl -mno-widekl -mno-cldemote -mno-sgx -mno-pconfig -mno-ptwrite"
+elif [ "$BRANCH" = "pixel-slate" ]; then
     echo -e "${BLUE}Applying Skylake (Kaby Lake) optimizations for Pixel Slate...${NC}"
     KCFLAGS="-march=skylake -mtune=skylake"
 elif [ "$BRANCH" = "master" ] || [ "$BRANCH" = "march-native" ] || [ "$BRANCH" = "linux-7.3" ]; then
